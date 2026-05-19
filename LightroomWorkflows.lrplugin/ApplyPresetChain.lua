@@ -1,7 +1,5 @@
 local LrApplication = import "LrApplication"
 local LrTasks = import "LrTasks"
-local LrDialogs = import "LrDialogs"
-
 
 LrTasks.startAsyncTask(function()
 
@@ -11,51 +9,53 @@ LrTasks.startAsyncTask(function()
         "Apply Preset Chain",
         function()
 
-            local presetAName = "Soften Skin"
-            local presetBName = "Auto: Exp+Denoise+Eyes"
-            local presetCName = "Auto: Fix Overcompensation"
+            local presetNames = {
+                "Soften Skin",
+                "Auto: Exp+Denoise+Eyes",
+                "Auto: Fix Overcompensation",
+                "Low Midpoint Contrast Correction"
+            }
 
-            local presetA
-            local presetB
-            local presetC
+            local presetsByName = {}
 
             local folders = LrApplication.developPresetFolders()
 
             for _, folder in ipairs(folders) do
-              local presets = folder:getDevelopPresets()
+                local presets = folder:getDevelopPresets()
 
                 for _, preset in ipairs(presets) do
                     local name = preset:getName()
 
-                    if name == presetAName then
-                        presetA = preset
-                    elseif name == presetBName then
-                        presetB = preset
-                    elseif name == presetCName then
-                        presetC = preset
+                    for _, desiredName in ipairs(presetNames) do
+                        if name == desiredName then
+                            presetsByName[name] = preset
+                        end
                     end
                 end
             end
 
-            if not presetA then
-                error("Couldn't find preset: " .. presetAName)
-            end
-
-            if not presetB then
-                error("Couldn't find preset: " .. presetBName)
-            end
-
-            if not presetC then
-                error("Couldn't find preset: " .. presetCName)
+            for _, presetName in ipairs(presetNames) do
+                if not presetsByName[presetName] then
+                    error("Couldn't find preset: " .. presetName)
+                end
             end
 
             local photos = catalog:getTargetPhotos()
 
             for _, photo in ipairs(photos) do
-                photo:applyDevelopPreset(presetA)
-                photo:applyDevelopPreset(presetB)
-                photo:quickDevelopAdjustImage("Shadows", 0)
-                photo:applyDevelopPreset(presetC)
+
+                for _, presetName in ipairs(presetNames) do
+                    photo:applyDevelopPreset(
+                        presetsByName[presetName]
+                    )
+
+                    if presetName == "Auto: Exp+Denoise+Eyes" then
+                        photo:quickDevelopAdjustImage(
+                            "Shadows",
+                            0
+                        )
+                    end
+                end
             end
         end
     )
