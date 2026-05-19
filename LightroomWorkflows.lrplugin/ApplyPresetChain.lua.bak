@@ -1,0 +1,27 @@
+local LrApplication = import "LrApplication"
+local LrTasks = import "LrTasks"
+local LrDialogs = import "LrDialogs"
+
+LrTasks.startAsyncTask(function()
+
+    local catalog = LrApplication.activeCatalog()
+
+    catalog:withWriteAccessDo(
+        "Apply Preset Chain",
+        function()
+
+            local photos = catalog:getTargetPhotos()
+
+            for _, photo in ipairs(photos) do
+                photo:applyDevelopPreset("Auto: Exp+Denoise+Eyes")
+                photo:applyDevelopPreset("Auto: Fix Overcompensation")
+            end
+        end
+    )
+
+    LrDialogs.message(
+        "Done",
+        "Preset chain applied"
+    )
+
+end)
